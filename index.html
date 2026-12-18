@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>[TNO-OS // KALKULATOR-62 v10.0]</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background-color: #050a0c;
+    color: #00f0ff;
+    font-family: 'Consolas', 'Courier New', 'Meiryo', monospace;
+    height: 100vh;
+    overflow: hidden;
+    user-select: none;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.4) 50%);
+    background-size: 100% 4px;
+    pointer-events: none;
+    z-index: 9999;
+  }
+  .green { color: #39ff14; }
+  .dark-cyan { color: #0099aa; }
+  .red { color: #ff3344; }
+  .gray { color: #889999; }
+
+  #main-menu-screen {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background: #030709;
+    z-index: 100;
+  }
+  #flag-bg-canvas {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    opacity: 0.24;
+    filter: contrast(1.3) saturate(0.85) blur(0.5px);
+    pointer-events: none;
+    z-index: 1;
+  }
+  .menu-vignette {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: radial-gradient(circle, rgba(0,20,25,0.25) 0%, rgba(2,6,8,0.94) 85%);
+    pointer-events: none;
+    z-index: 2;
+  }
+  .menu-container {
+    position: relative;
+    z-index: 10;
+    width: 92%;
+    max-width: 680px;
+    border: 2px solid #00f0ff;
+    background: rgba(3, 14, 18, 0.9);
+    padding: 24px 30px;
+    box-shadow: 0 0 25px rgba(0, 240, 255, 0.25), inset 0 0 15px rgba(0, 240, 255, 0.1);
+  }
+  .menu-top-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    color: #39ff14;
+    letter-spacing: 1.5px;
+    margin-bottom: 6px;
+    border-bottom: 1px dashed #005566;
+    padding-bottom: 5px;
+  }
+  .menu-main-title {
+    font-size: 25px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    color: #00f0ff;
+    text-shadow: 0 0 10px rgba(0, 240, 255, 0.6);
+    border-bottom: 1px solid #007788;
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+  }
+  .menu-unit-name {
+    font-size: 13px;
+    color: #39ff14;
+    margin-bottom: 10px;
+    font-weight: bold;
+  }
+  .menu-desc {
+    font-size: 12.5px;
+    color: #99cccc;
+    line-height: 1.6;
+    margin-bottom: 18px;
+  }
+  .menu-btn-list {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .tno-menu-btn {
+    background: rgba(0, 35, 42, 0.85);
+    color: #00f0ff;
+    border: 1px solid #008899;
+    border-left: 5px solid #00f0ff;
+    padding: 11px 16px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: bold;
+    text-align: left;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: 0.15s;
+    display: flex;
+    justify-content: space-between;
+  }
+  .tno-menu-btn:hover {
+    background: rgba(0, 75, 85, 0.9);
+    border-color: #39ff14;
+    border-left-color: #39ff14;
+    color: #39ff14;
+    padding-left: 22px;
+  }
+  .flag-selector-bar {
+    margin-top: 16px;
+    padding-top: 10px;
+    border-top: 1px dashed #005566;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #0099aa;
+  }
+  .flag-select {
+    background: #001820;
+    color: #39ff14;
+    border: 1px solid #008899;
+    padding: 4px 8px;
+    font-family: inherit;
+    font-size: 12px;
+    outline: none;
+    cursor: pointer;
+  }
+  .menu-footer-ver {
+    margin-top: 10px;
+    text-align: right;
+    font-size: 11px;
+    color: #007788;
+    letter-spacing: 1px;
+  }
+  #settings-modal {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0, 5, 8, 0.88);
+    z-index: 500;
+    justify-content: center;
+    align-items: center;
+  }
+  .settings-box {
+    width: 92%;
+    max-width: 580px;
+    border: 2px solid #39ff14;
+    background: #041014;
+    padding: 22px 26px;
+    box-shadow: 0 0 25px rgba(57, 255, 20, 0.25);
+    font-size: 13px;
+  }
+  .settings-title {
+    font-size: 18px;
+    font-weight: bold;
+    color: #39ff14;
+    border-bottom: 1px solid #227733;
+    padding-bottom: 8px;
+    margin-bottom: 16px;
+  }
+  .setting-group {
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #003344;
+  }
+  .setting-label {
+    display: block;
+    color: #00f0ff;
+    font-weight: bold;
+    margin-bottom: 6px;
+  }
+  .setting-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 6px;
+  }
+  input[type="range"] {
+    flex-grow: 1;
+    accent-color: #39ff14;
+    cursor: pointer;
+  }
+  .custom-quote-input {
+    width: 100%;
+    background: #001820;
+    border: 1px solid #008899;
+    color: #39ff14;
+    padding: 7px 10px;
+    font-family: inherit;
+    font-size: 13px;
+    margin-top: 6px;
+    outline: none;
+  }
+  #terminal-screen {
+    display: none;
+    padding: 12px;
+    height: 100vh;
+    flex-direction: column;
+  }
+  .header-box {
+    border: 2px solid #00f0ff;
+    background: rgba(0, 30, 35, 0.85);
+    padding: 8px 12px;
+    margin-bottom: 8px;
+    box-shadow: 0 0 12px rgba(0, 240, 255, 0.25);
+    font-size: 12px;
+    line-height: 1.45;
+    flex-shrink: 0;
+  }
+  .title-bar {
+    border-bottom: 1px solid #008899;
+    padding-bottom: 4px;
+    margin-bottom: 5px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .copy-btn {
+    background: #002228;
+    color: #39ff14;
+    border: 1px solid #008899;
+    padding: 1px 6px;
+    margin: 1px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 11px;
+  }
+  .copy-btn:hover { background: #004450; border-color: #39ff14; }
+  .audio-btn {
+    background: #001a20;
+    color: #00f0ff;
+    border: 1px solid #00f0ff;
+    padding: 2px 7px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: bold;
+  }
+  .audio-btn.active {
+    background: #004433;
+    color: #39ff14;
+    border-color: #39ff14;
+  }
+  #terminal-output {
+    flex-grow: 1;
+    overflow-y: auto;
+    border: 1px solid #005566;
+    background: rgba(2, 8, 10, 0.9);
+    padding: 10px;
+    margin-bottom: 8px;
+    font-size: 13px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-all;
+    user-select: text;
+  }
+  .result-box {
+    border: 1px solid #39ff14;
+    background: rgba(10, 35, 15, 0.4);
+    padding: 6px 10px;
+    margin: 5px 0;
+    color: #39ff14;
+    box-shadow: 0 0 8px rgba(57, 255, 20, 0.2);
+  }
+  .bottom-deck {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .input-area {
+    display: flex;
+    align-items: center;
+    border: 2px solid #00f0ff;
+    background: #00151a;
+    padding: 6px 10px;
+  }
+  .prompt-label {
+    color: #00f0ff;
+    font-weight: bold;
+    margin-right: 8px;
+    white-space: nowrap;
+    font-size: 13px;
+  }
+  #cmd-input {
+    flex-grow: 1;
+    background: transparent;
+    border: none;
+    color: #39ff14;
+    font-family: inherit;
+    font-size: 15px;
+    outline: none;
+  }
+  .keypad-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+    background: rgba(0, 20, 25, 0.9);
+    border: 1px solid #006677;
+    padding: 6px;
+  }
+  .pad-btn {
+    background: #001f26;
+    color: #00f0ff;
+    border: 1px solid #007788;
+    padding: 6px 0;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .pad-btn:hover { background: #003b46; border-color: #00f0ff; }
+  .pad-btn:active { background: #00f0ff; color: #050a0c; }
+  .pad-op { color: #39ff14; border-color: #227733; }
+  .pad-warn { color: #ff4455; border-color: #882233; }
+  .pad-exec { background: #003322; color: #39ff14; border-color: #39ff14; }
+  .pad-exec:hover { background: #39ff14; color: #050a0c; }
+</style>
+</head>
+<body>
+
+<div id="main-menu-screen">
+  <canvas id="flag-bg-canvas"></canvas>
+  <div class="menu-vignette"></div>
+  <div class="menu-container">
+    <div class="menu-top-meta">
+      <span>CODENAME: KALKULATOR-62</span>
+      <span>VERSION: 10.0.0-FINAL // BUILD 1962.09</span>
+    </div>
+    <div class="menu-main-title">TNO-OS // 戦略演算統合端末</div>
+    <div class="menu-unit-name">【端末識別名】独立型特殊戦略演算ユニット "KALKULATOR-62"</div>
+    <div class="menu-desc">
+      外部プロキシ経路は完全に遮断された。本端末はローカル環境下で独立稼働する特殊戦略演算ユニットである。<br>
+      四則演算・平仮名プロトコル・一次関数・連立方程式の即時処理を実行可能。
+    </div>
+    <div class="menu-btn-list">
+      <button class="tno-menu-btn" onclick="enterTerminal('normal')">
+        <span>▶ 演算ターミナルを起動 (NORMAL CALC)</span>
+        <span>[EXEC]</span>
+      </button>
+      <button class="tno-menu-btn" onclick="enterTerminal('func')">
+        <span>▶ 一次関数モジュールへ直行 (LINEAR PROTOCOL)</span>
+        <span>[FUNC]</span>
+      </button>
+      <button class="tno-menu-btn" onclick="enterTerminal('sim')">
+        <span>▶ 連立方程式モジュールへ直行 (SIMULTANEOUS)</span>
+        <span>[SIM]</span>
+      </button>
+      <button class="tno-menu-btn" onclick="openSettings()">
+        <span>⚙ システム環境設定 (VOLUME / QUOTES CONFIG)</span>
+        <span>[CONF]</span>
+      </button>
+    </div>
+    <div class="flag-selector-bar">
+      <span>背景国家旗エンブレム（実在国旗）:</span>
+      <select id="flag-select" class="flag-select" onchange="drawFlagBackground()">
+        <option value="ussr">ソビエト社会主義共和国連邦 (USSR)</option>
+        <option value="jp_empire">大日本帝国・旭日旗 (Empire of Japan)</option>
+        <option value="usa">アメリカ合衆国・星条旗 (USA)</option>
+        <option value="uk">グレートブリテン及び北アイルランド連合王国 (UK)</option>
+        <option value="germany">ドイツ連邦共和国・三色旗 (Germany)</option>
+        <option value="france">フランス共和国・トリコロール (France)</option>
+      </select>
+    </div>
+    <div class="menu-footer-ver">SYSTEM: TNO-OS v10.0 | UNIT: KALKULATOR-62 | PRIVACY: SECURE</div>
+  </div>
+</div>
+
+<div id="settings-modal">
+  <div class="settings-box">
+    <div class="settings-title">[SYSTEM CONFIGURATION // 環境設定]</div>
+    <div class="setting-group">
+      <label class="setting-label">1. 音響出力マスター音量 (MASTER VOLUME): <span id="vol-display" class="green">100%</span></label>
+      <div class="setting-row">
+        <span class="dark-cyan">0%</span>
+        <input type="range" id="vol-slider" min="0" max="150" value="100" oninput="updateVolume(this.value)">
+        <span class="dark-cyan">150%</span>
+      </div>
+    </div>
+    <div class="setting-group">
+      <label class="setting-label">2. 演算結果の「固定解説メッセージ」表示</label>
+      <div class="setting-row">
+        <label><input type="radio" name="exp-mode" value="on" checked onchange="updateSettings()"> 表示する（プロキシは捨てた...）</label>
+        <label><input type="radio" name="exp-mode" value="off" onchange="updateSettings()"> 非表示にする</label>
+      </div>
+    </div>
+    <div class="setting-group">
+      <label class="setting-label">3. 「指導者語録（名言）」表示モード</label>
+      <div class="setting-row">
+        <label><input type="radio" name="quote-mode" value="default" checked onchange="updateSettings()"> デフォルト（政治家・指導者ランダム）</label>
+      </div>
+      <div class="setting-row">
+        <label><input type="radio" name="quote-mode" value="custom" onchange="updateSettings()"> 個人設定（指定した人物・セリフのみ表示）</label>
+      </div>
+      <div class="setting-row">
+        <label><input type="radio" name="quote-mode" value="off" onchange="updateSettings()"> 名言を表示しない</label>
+      </div>
+      <input type="text" id="custom-quote-text" class="custom-quote-input" placeholder="個人設定用のセリフを入力（例: 「計画通りだ。」 — 自分）" oninput="updateSettings()">
+    </div>
+    <button class="tno-menu-btn" style="width:100%; justify-content:center;" onclick="closeSettings()">
+      <span>✔ 設定を保存して戻る (APPLY &amp; CLOSE)</span>
+    </button>
+  </div>
+</div>
+<div id="terminal-screen">
+  <div class="header-box">
+    <div class="title-bar">
+      <span>[TNO-OS // KALKULATOR-62 v10.0]</span>
+      <div>
+        <button class="audio-btn" onclick="returnToMenu()">◀ MENU</button>
+        <button class="audio-btn" onclick="openSettings()">⚙ 設定</button>
+        <button class="audio-btn active" id="sfx-toggle" onclick="toggleSfx()">SFX: ON</button>
+        <button class="audio-btn" id="bgm-toggle" onclick="toggleDrone()">DRONE: OFF</button>
+      </div>
+    </div>
+    <div><span class="green">【記号・関数コピペ＆クリックゾーン】</span>
+      <button class="copy-btn" onclick="insertToken('+')">+</button>
+      <button class="copy-btn" onclick="insertToken('-')">-</button>
+      <button class="copy-btn" onclick="insertToken('*')">*</button>
+      <button class="copy-btn" onclick="insertToken('/')">/</button>
+      <button class="copy-btn" onclick="insertToken('(')">(</button>
+      <button class="copy-btn" onclick="insertToken(')')">)</button>
+      <button class="copy-btn" onclick="insertToken('**')">**(累乗)</button>
+      <button class="copy-btn" onclick="insertToken('sqrt(')">sqrt(</button>
+      <button class="copy-btn" onclick="insertToken('sin(')">sin(</button>
+      <button class="copy-btn" onclick="insertToken('cos(')">cos(</button>
+      <button class="copy-btn" onclick="insertToken('tan(')">tan(</button>
+      <button class="copy-btn" onclick="insertToken('pi')">pi</button>
+      <button class="copy-btn" onclick="insertToken('ans')">ans</button>
+    </div>
+    <div><span class="green">【平仮名・漢字入力対応】</span> たす(+) ひく(-) かける(*) わる(/) るーと(sqrt) じょう(**) こたえ(ans)</div>
+    <div><span class="green">【特殊演算モード】</span>
+      <button class="copy-btn" onclick="runDirectCmd('func')">関数 (一次関数・変域)</button>
+      <button class="copy-btn" onclick="runDirectCmd('sim')">連立 (連立方程式)</button>
+      <button class="copy-btn" onclick="runDirectCmd('history')">history (履歴)</button>
+      <button class="copy-btn" onclick="runDirectCmd('clear')">clear (画面消去)</button>
+    </div>
+  </div>
+
+  <div id="terminal-output"></div>
+
+  <div class="bottom-deck">
+    <div class="input-area">
+      <span class="prompt-label" id="prompt-text">COMMAND / FORMULA &gt;</span>
+      <input type="text" id="cmd-input" autofocus autocomplete="off" placeholder="キーボード直接入力 or 下の電卓ボタンで入力">
+    </div>
+    <div class="keypad-grid">
+      <button class="pad-btn" onclick="insertToken('7')">7</button>
+      <button class="pad-btn" onclick="insertToken('8')">8</button>
+      <button class="pad-btn" onclick="insertToken('9')">9</button>
+      <button class="pad-btn pad-warn" onclick="backspaceInput()">BS (1文字消)</button>
+      <button class="pad-btn pad-warn" onclick="clearInput()">AC (入力消去)</button>
+
+      <button class="pad-btn" onclick="insertToken('4')">4</button>
+      <button class="pad-btn" onclick="insertToken('5')">5</button>
+      <button class="pad-btn" onclick="insertToken('6')">6</button>
+      <button class="pad-btn pad-op" onclick="insertToken('*')">× (*)</button>
+      <button class="pad-btn pad-op" onclick="insertToken('/')">÷ (/)</button>
+
+      <button class="pad-btn" onclick="insertToken('1')">1</button>
+      <button class="pad-btn" onclick="insertToken('2')">2</button>
+      <button class="pad-btn" onclick="insertToken('3')">3</button>
+      <button class="pad-btn pad-op" onclick="insertToken('+')">＋ (+)</button>
+      <button class="pad-btn pad-op" onclick="insertToken('-')">－ (-)</button>
+
+      <button class="pad-btn" onclick="insertToken('0')">0</button>
+      <button class="pad-btn" onclick="insertToken('.')">.</button>
+      <button class="pad-btn pad-op" onclick="insertToken('ans')">ANS</button>
+      <button class="pad-btn pad-op" onclick="insertToken('sqrt(')">√</button>
+      <button class="pad-btn pad-exec" onclick="submitInput()">＝ (実行)</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const QUOTES = [
+  "「1人の死は悲劇だが、100万人の死は統計にすぎない。」 — ヨシフ・スターリン",
+  "「投票する者ではなく、票を数える者がすべてを決める。」 — ヨシフ・スターリン",
+  "「政治とは流血なき戦争であり、戦争とは流血を伴う政治である。」 — 毛沢東",
+  "「権力は銃口から生まれる。」 — 毛沢東",
+  "「最も危険なことは、勝利の瞬間に油断することだ。」 — ナポレオン・ボナパルト",
+  "「余の辞書に不可能という文字はない。」 — ナポレオン・ボナパルト",
+  "「愚者は経験に学び、賢者は歴史に学ぶ。」 — オットー・フォン・ビスマルク",
+  "「鉄と血によってのみ、時代の大きな問題は解決される。」 — オットー・フォン・ビスマルク",
+  "「民主主義は最悪の政治形態と言われている。これまでに試みられた他のあらゆる形態を除けば。」 — ウィンストン・チャーチル",
+  "「我々は決して降伏しない。」 — ウィンストン・チャーチル",
+  "「成功とは、意欲を失わずに失敗に次ぐ失敗を繰り返すことである。」 — ウィンストン・チャーチル",
+  "「我々が恐怖すべき唯一のものは、恐怖そのものである。」 — フランクリン・D・ルーズベルト",
+  "「人民の、人民による、人民のための政治。」 — エイブラハム・リンカーン",
+  "「国家は最高の道徳である。」 — ベニート・ムッソリーニ",
+  "「獅子としての一日は、羊としての百年に勝る。」 — ベニート・ムッソリーニ",
+  "「平和とは、次の戦争の準備期間にすぎない。」 — シャルル・ド・ゴール",
+  "「政治家は自分の言葉を信じていないから、他人が信じると驚く。」 — シャルル・ド・ゴール",
+  "「歴史は私に無罪を宣告するだろう。」 — フィデル・カストロ",
+  "「大衆は小さな嘘よりも大きな嘘の犠牲になりやすい。」 — アドルフ・ヒトラー",
+  "「目的は手段を正当化する。」 — ニッコロ・マキャヴェッリ",
+  "「愛されるよりも恐れられる方が安全である。」 — ニッコロ・マキャヴェッリ",
+  "「戦争は他の手段をもってする政治の継続である。」 — カール・フォン・クラウゼヴィッツ",
+  "「国家がどこから始まり、どこで終わるのか、誰も知らない。」 — ウラジーミル・レーニン",
+  "「信頼せよ、されど検証せよ。」 — ロナルド・レーガン",
+  "「国家があなたに何をしてくれるかを問うな。あなたが国家に何をできるかを問え。」 — ジョン・F・ケネディ",
+  "「平和を望むなら、戦いに備えよ。」 — ウェゲティウス",
+  "「賽は投げられた。」 — ガイウス・ユリウス・カエサル",
+  "「人間は生まれながらにして自由であるが、いたるところで鎖につながれている。」 — ジャン＝ジャック・ルソー"
+];
+
+let config = {
+  volume: 1.0,
+  showExplanation: true,
+  quoteMode: "default",
+  customQuote: "「計画通りだ。すべては計算の内にある。」 — 戦略演算司令官"
+};
+function drawFlagBackground() {
+  const canvas = document.getElementById("flag-bg-canvas");
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width = window.innerWidth;
+  const h = canvas.height = window.innerHeight;
+  const type = document.getElementById("flag-select").value;
+  ctx.clearRect(0, 0, w, h);
+
+  if (type === "ussr") {
+    ctx.fillStyle = "#b80000";
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "#ffd700";
+    ctx.strokeStyle = "#ffd700";
+    const s = Math.min(w, h) * 0.14;
+    const cx = w * 0.18, cy = h * 0.24;
+    drawStar(ctx, cx, cy - s * 0.65, 5, s * 0.22, s * 0.09);
+    ctx.lineWidth = s * 0.11;
+    ctx.beginPath();
+    ctx.arc(cx, cy + s * 0.05, s * 0.42, -Math.PI * 0.75, Math.PI * 0.45);
+    ctx.stroke();
+    ctx.save();
+    ctx.translate(cx, cy + s * 0.05);
+    ctx.rotate(-Math.PI / 4);
+    ctx.fillRect(-s * 0.07, -s * 0.45, s * 0.14, s * 0.9);
+    ctx.fillRect(-s * 0.28, -s * 0.45, s * 0.56, s * 0.18);
+    ctx.restore();
+  } else if (type === "jp_empire") {
+    ctx.fillStyle = "#e8e8e8";
+    ctx.fillRect(0, 0, w, h);
+    const cx = w * 0.5, cy = h * 0.5;
+    const maxR = Math.hypot(w, h);
+    ctx.fillStyle = "#bc002d";
+    for (let i = 0; i < 16; i++) {
+      const a1 = (i * 22.5) * Math.PI / 180;
+      const a2 = (i * 22.5 + 11.25) * Math.PI / 180;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(a1) * maxR, cy + Math.sin(a1) * maxR);
+      ctx.lineTo(cx + Math.cos(a2) * maxR, cy + Math.sin(a2) * maxR);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.arc(cx, cy, Math.min(w, h) * 0.18, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (type === "usa") {
+    const stripeH = h / 13;
+    for (let i = 0; i < 13; i++) {
+      ctx.fillStyle = i % 2 === 0 ? "#b22234" : "#e6e6e6";
+      ctx.fillRect(0, i * stripeH, w, stripeH);
+    }
+    const cw = w * 0.42, ch = stripeH * 7;
+    ctx.fillStyle = "#002868";
+    ctx.fillRect(0, 0, cw, ch);
+    ctx.fillStyle = "#ffffff";
+    for (let r = 0; r < 5; r++) {
+      for (let c = 0; c < 6; c++) {
+        drawStar(ctx, (c + 0.7) * (cw / 6.4), (r + 0.7) * (ch / 5.4), 5, 7, 3);
+      }
+    }
+  } else if (type === "uk") {
+    ctx.fillStyle = "#012169";
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = Math.min(w, h) * 0.14;
+    ctx.beginPath();
+    ctx.moveTo(0, 0); ctx.lineTo(w, h);
+    ctx.moveTo(w, 0); ctx.lineTo(0, h);
+    ctx.stroke();
+    ctx.strokeStyle = "#c8102e";
+    ctx.lineWidth = Math.min(w, h) * 0.06;
+    ctx.beginPath();
+    ctx.moveTo(0, 0); ctx.lineTo(w, h);
+    ctx.moveTo(w, 0); ctx.lineTo(0, h);
+    ctx.stroke();
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(w * 0.42, 0, w * 0.16, h);
+    ctx.fillRect(0, h * 0.38, w, h * 0.24);
+    ctx.fillStyle = "#c8102e";
+    ctx.fillRect(w * 0.45, 0, w * 0.10, h);
+    ctx.fillRect(0, h * 0.42, w, h * 0.16);
+  } else if (type === "germany") {
+    ctx.fillStyle = "#111111"; ctx.fillRect(0, 0, w, h / 3);
+    ctx.fillStyle = "#dd0000"; ctx.fillRect(0, h / 3, w, h / 3);
+    ctx.fillStyle = "#ffce00"; ctx.fillRect(0, (h / 3) * 2, w, h / 3);
+  } else if (type === "france") {
+    ctx.fillStyle = "#002395"; ctx.fillRect(0, 0, w / 3, h);
+    ctx.fillStyle = "#ededed"; ctx.fillRect(w / 3, 0, w / 3, h);
+    ctx.fillStyle = "#ed2939"; ctx.fillRect((w / 3) * 2, 0, w / 3, h);
+  }
+}
+
+function drawStar(ctx, cx, cy, spikes, outerR, innerR) {
+  let rot = Math.PI / 2 * 3;
+  let step = Math.PI / spikes;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - outerR);
+  for (let i = 0; i < spikes; i++) {
+    ctx.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR);
+    rot += step;
+    ctx.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR);
+    rot += step;
+  }
+  ctx.closePath();
+  ctx.fill();
+}
+
+window.addEventListener("resize", drawFlagBackground);
+let audioCtx = null;
+let sfxEnabled = true;
+let droneRunning = false;
+let droneNodes = null;
+
+function initAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === "suspended") {
+    audioCtx.resume();
+  }
+}
+
+function playBeep(freq, type, duration, baseVol = 0.08, delay = 0) {
+  if (!sfxEnabled || config.volume <= 0) return;
+  initAudio();
+  const vol = baseVol * config.volume;
+  const now = audioCtx.currentTime + delay;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, now);
+  gain.gain.setValueAtTime(vol, now);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(now);
+  osc.stop(now + duration);
+}
+
+function sfxKey() { playBeep(950, "square", 0.025, 0.02); }
+function sfxClick() { playBeep(1200, "sine", 0.04, 0.05); }
+function sfxResult() {
+  playBeep(523.25, "triangle", 0.18, 0.09, 0.00);
+  playBeep(659.25, "triangle", 0.18, 0.09, 0.07);
+  playBeep(783.99, "sine",     0.35, 0.10, 0.14);
+}
+function sfxAlert() {
+  playBeep(180, "sawtooth", 0.16, 0.09, 0.00);
+  playBeep(150, "sawtooth", 0.25, 0.09, 0.18);
+}
+function sfxMode() {
+  playBeep(440, "square", 0.07, 0.05, 0.00);
+  playBeep(880, "square", 0.10, 0.05, 0.08);
+}
+
+function toggleSfx() {
+  initAudio();
+  sfxEnabled = !sfxEnabled;
+  const btn = document.getElementById("sfx-toggle");
+  btn.textContent = sfxEnabled ? "SFX: ON" : "SFX: OFF";
+  btn.classList.toggle("active", sfxEnabled);
+  if (sfxEnabled) sfxClick();
+}
+
+function toggleDrone() {
+  initAudio();
+  const btn = document.getElementById("bgm-toggle");
+  if (!droneRunning) {
+    const osc1 = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    const filter = audioCtx.createBiquadFilter();
+    const gain = audioCtx.createGain();
+
+    osc1.type = "sawtooth";
+    osc2.type = "sine";
+    osc1.frequency.setValueAtTime(55, audioCtx.currentTime);
+    osc2.frequency.setValueAtTime(82.41, audioCtx.currentTime);
+
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(160, audioCtx.currentTime);
+    gain.gain.setValueAtTime(0.06 * config.volume, audioCtx.currentTime);
+
+    osc1.connect(filter);
+    osc2.connect(filter);
+    filter.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    osc1.start();
+    osc2.start();
+    droneNodes = { osc1, osc2, gain };
+    droneRunning = true;
+    btn.textContent = "DRONE: ON";
+    btn.classList.add("active");
+    sfxMode();
+  } else {
+    if (droneNodes) {
+      droneNodes.osc1.stop();
+      droneNodes.osc2.stop();
+      droneNodes = null;
+    }
+    droneRunning = false;
+    btn.textContent = "DRONE: OFF";
+    btn.classList.remove("active");
+  }
+}
+
+function enterTerminal(startMode) {
+  sfxMode();
+  document.getElementById("main-menu-screen").style.display = "none";
+  document.getElementById("terminal-screen").style.display = "flex";
+  bootSequence();
+  if (startMode === "func") {
+    startLinearMode();
+  } else if (startMode === "sim") {
+    startSimMode();
+  }
+  document.getElementById("cmd-input").focus();
+}
+
+function returnToMenu() {
+  sfxClick();
+  resetMode();
+  document.getElementById("terminal-screen").style.display = "none";
+  document.getElementById("main-menu-screen").style.display = "flex";
+  drawFlagBackground();
+}
+
+function openSettings() {
+  sfxClick();
+  document.getElementById("custom-quote-text").value = config.customQuote;
+  document.getElementById("settings-modal").style.display = "flex";
+}
+
+function closeSettings() {
+  updateSettings();
+  sfxMode();
+  document.getElementById("settings-modal").style.display = "none";
+}
+
+function updateVolume(val) {
+  config.volume = Number(val) / 100;
+  document.getElementById("vol-display").textContent = `${val}%`;
+  if (droneNodes && audioCtx) {
+    droneNodes.gain.gain.setValueAtTime(0.06 * config.volume, audioCtx.currentTime);
+  }
+}
+
+function updateSettings() {
+  const expRadio = document.querySelector('input[name="exp-mode"]:checked');
+  if (expRadio) config.showExplanation = (expRadio.value === "on");
+
+  const quoteRadio = document.querySelector('input[name="quote-mode"]:checked');
+  if (quoteRadio) config.quoteMode = quoteRadio.value;
+
+  const customInput = document.getElementById("custom-quote-text").value.trim();
+  if (customInput) config.customQuote = customInput;
+}
+const out = document.getElementById("terminal-output");
+const input = document.getElementById("cmd-input");
+const promptLabel = document.getElementById("prompt-text");
+
+let ans = 0;
+let historyLog = [];
+let modeState = null;
+
+function appendLine(htmlText) {
+  const div = document.createElement("div");
+  div.innerHTML = htmlText;
+  out.appendChild(div);
+  out.scrollTop = out.scrollHeight;
+}
+
+function bootSequence() {
+  out.innerHTML = "";
+  appendLine(`<span class="dark-cyan">[SYS-INIT] スタンドアロン戦略演算端末 "KALKULATOR-62" v10.0 を起動中...</span>`);
+  appendLine(`<span class="dark-cyan">[PRIVACY ] ローカルパス完全遮断 // 外部通信ゼロ // 共有安全モード稼働</span>`);
+  appendLine(`<span class="green">[OK] 演算プロトコル準備完了。キーボードまたは下の電卓ボタンで指令を入力せよ。</span>\n`);
+}
+
+function printResult(text) {
+  sfxResult();
+  appendLine(`<span class="dark-cyan">[EXEC] ローカル演算コア処理完了... 結果を出力します。</span>`);
+  appendLine(`<div class="result-box">[OUTPUT] ${text}</div>`);
+
+  if (config.showExplanation) {
+    appendLine(`<span class="gray">【解説】プロキシは捨てた。これが純粋な戦略演算端末の答えだ。</span>`);
+  }
+
+  if (config.quoteMode === "default") {
+    const quote = QUOTES[Math.floor(Math.random() * QUOTES.length)];
+    appendLine(`<span>【指導者語録】${quote}</span>\n`);
+  } else if (config.quoteMode === "custom") {
+    appendLine(`<span>【個人語録】${config.customQuote}</span>\n`);
+  } else {
+    appendLine(``);
+  }
+}
+
+function printAlert(msg) {
+  sfxAlert();
+  appendLine(`<span class="red">${msg}</span>\n`);
+}
+
+function formatLinearEq(a, b) {
+  if (a === 0) return `y = ${b}`;
+  const aStr = a === 1 ? "" : (a === -1 ? "-" : `${a}`);
+  if (b === 0) return `y = ${aStr}x`;
+  return b > 0 ? `y = ${aStr}x + ${b}` : `y = ${aStr}x - ${Math.abs(b)}`;
+}
+
+function insertToken(token) {
+  sfxClick();
+  input.value += token;
+  input.focus();
+}
+
+function backspaceInput() {
+  sfxClick();
+  input.value = input.value.slice(0, -1);
+  input.focus();
+}
+
+function clearInput() {
+  sfxClick();
+  input.value = "";
+  input.focus();
+}
+
+function submitInput() {
+  const val = input.value;
+  input.value = "";
+  handleCommand(val);
+  input.focus();
+}
+
+function runDirectCmd(cmd) {
+  sfxClick();
+  input.value = cmd;
+  submitInput();
+}
+
+function resetMode() {
+  modeState = null;
+  promptLabel.textContent = "COMMAND / FORMULA >";
+}
+
+function startLinearMode() {
+  sfxMode();
+  appendLine(`\n<span class="green">=== [SUB-PROTOCOL: LINEAR] 一次関数演算モジュール (y = ax + b) ===</span>`);
+  appendLine(`  [1] 2つの座標から式を特定する`);
+  appendLine(`  [2] 傾き(a)・切片(b)と x の値から y を算出する`);
+  appendLine(`  [3] 2つの一次関数の交点座標を特定する`);
+  appendLine(`  [4] x の変域から y の変域を算出する`);
+  appendLine(`<span class="dark-cyan">  ※キャンセルするには 'cancel' と入力</span>`);
+  modeState = { type: "linear_select", step: 0, data: [] };
+  promptLabel.textContent = "SELECT PROTOCOL (1-4) >";
+}
+
+function startSimMode() {
+  sfxMode();
+  appendLine(`\n<span class="green">=== [SUB-PROTOCOL: SYSTEM] 連立方程式演算モジュール ===</span>`);
+  appendLine(`<span class="dark-cyan">形式 [ a1x + b1y = c1 / a2x + b2y = c2 ] の係数を順に入力せよ（cancelで中断）</span>`);
+  modeState = { type: "sim", step: 0, data: [], labels: ["a1 (1本目 x係数)", "b1 (1本目 y係数)", "c1 (1本目 右辺)", "a2 (2本目 x係数)", "b2 (2本目 y係数)", "c2 (2本目 右辺)"] };
+  promptLabel.textContent = `INPUT ${modeState.labels[0]} >`;
+}
+
+function handleInteractiveMode(raw) {
+  if (raw.toLowerCase() === "cancel") {
+    printAlert(`[ABORT] サブプロトコルを中断しました。`);
+    resetMode();
+    return;
+  }
+
+  if (modeState.type === "linear_select") {
+    if (raw === "1") {
+      modeState = { type: "linear_1", step: 0, data: [], labels: ["x1", "y1", "x2", "y2"] };
+    } else if (raw === "2") {
+      modeState = { type: "linear_2", step: 0, data: [], labels: ["傾き a", "切片 b", "代入する x"] };
+    } else if (raw === "3") {
+      modeState = { type: "linear_3", step: 0, data: [], labels: ["1本目の傾き a1", "1本目の切片 b1", "2本目の傾き a2", "2本目の切片 b2"] };
+    } else if (raw === "4") {
+      modeState = { type: "linear_4", step: 0, data: [], labels: ["傾き a", "切片 b", "x の最小値", "x の最大値"] };
+    } else {
+      printAlert(`[ALERT] 1〜4の番号を入力せよ。`);
+      return;
+    }
+    sfxClick();
+    promptLabel.textContent = `INPUT ${modeState.labels[0]} >`;
+    return;
+  }
+
+  const num = parseFloat(raw);
+  if (isNaN(num)) {
+    printAlert(`[ALERT] 構文エラー：半角数値を入力せよ。`);
+    return;
+  }
+
+  modeState.data.push(num);
+  modeState.step++;
+
+  if (modeState.step < modeState.labels.length) {
+    sfxClick();
+    promptLabel.textContent = `INPUT ${modeState.labels[modeState.step]} >`;
+    return;
+  }
+
+  const d = modeState.data;
+  const type = modeState.type;
+  resetMode();
+
+  if (type === "linear_1") {
+    const [x1, y1, x2, y2] = d;
+    if (x1 === x2) { printAlert(`[ALERT] x1 と x2 が同一座標のため成立しません。`); return; }
+    const a = (y2 - y1) / (x2 - x1);
+    const b = y1 - a * x1;
+    const eq = formatLinearEq(a, b);
+    printResult(`特定された式: ${eq}  (傾き:${a}, 切片:${b})`);
+    historyLog.push(`2点(${x1},${y1}),(${x2},${y2})の式 -> ${eq}`);
+  } else if (type === "linear_2") {
+    const [a, b, x] = d;
+    const y = a * x + b;
+    const eq = formatLinearEq(a, b);
+    printResult(`${eq} (x=${x}) -> y = ${y}`);
+    historyLog.push(`${eq} (x=${x}) -> y=${y}`);
+  } else if (type === "linear_3") {
+    const [a1, b1, a2, b2] = d;
+    if (a1 === a2) { printAlert(`[ALERT] 傾きが一致（平行）しているため交点はありません。`); return; }
+    const x = (b2 - b1) / (a1 - a2);
+    const y = a1 * x + b1;
+    printResult(`交点座標: (${x}, ${y})`);
+    historyLog.push(`交点 -> (${x}, ${y})`);
+  } else if (type === "linear_4") {
+    let [a, b, xMin, xMax] = d;
+    if (xMin > xMax) [xMin, xMax] = [xMax, xMin];
+    const y1 = a * xMin + b;
+    const y2 = a * xMax + b;
+    const yMin = Math.min(y1, y2);
+    const yMax = Math.max(y1, y2);
+    const eq = formatLinearEq(a, b);
+    printResult(`${eq} (${xMin} ≦ x ≦ ${xMax}) -> 変域: ${yMin} ≦ y ≦ ${yMax}`);
+    historyLog.push(`${eq} 変域(${xMin}≦x≦${xMax}) -> ${yMin}≦y≦${yMax}`);
+  } else if (type === "sim") {
+    const [a1, b1, c1, a2, b2, c2] = d;
+    const det = a1 * b2 - a2 * b1;
+    if (det === 0) { printAlert(`[ALERT] 解が不定または不能です（平行・同一方程式）。`); return; }
+    let x = (c1 * b2 - c2 * b1) / det;
+    let y = (a1 * c2 - a2 * c1) / det;
+    x = Object.is(x, -0) ? 0 : x;
+    y = Object.is(y, -0) ? 0 : y;
+    printResult(`導出された解: x = ${x},  y = ${y}`);
+    historyLog.push(`連立(${a1}x+${b1}y=${c1}, ${a2}x+${b2}y=${c2}) -> x=${x}, y=${y}`);
+  }
+}
+
+function translateHiragana(text) {
+  const map = [
+    ["たす", "+"], ["ひく", "-"], ["かける", "*"], ["わる", "/"],
+    ["るーと", "Math.sqrt"], ["sqrt", "Math.sqrt"],
+    ["sin", "Math.sin"], ["cos", "Math.cos"], ["tan", "Math.tan"],
+    ["pi", "Math.PI"], ["じょう", "**"], ["こたえ", "ans"],
+    ["＋", "+"], ["－", "-"], ["×", "*"], ["÷", "/"], ["（", "("], ["）", ")"]
+  ];
+  let res = text;
+  for (const [k, v] of map) {
+    res = res.split(k).join(v);
+  }
+  return res;
+}
+
+function handleCommand(raw) {
+  const trimmed = raw.trim();
+  if (!trimmed) return;
+
+  appendLine(`<span class="dark-cyan">&gt; ${trimmed}</span>`);
+
+  if (modeState) {
+    handleInteractiveMode(trimmed);
+    return;
+  }
+
+  const cmd = trimmed.toLowerCase();
+  if (cmd === "clear") {
+    sfxMode();
+    bootSequence();
+    return;
+  }
+  if (cmd === "history") {
+    sfxMode();
+    appendLine(`\n<span>--- [ARCHIVE // 過去演算ログ一覧] ---</span>`);
+    if (historyLog.length === 0) {
+      appendLine(`<span class="dark-cyan">記録された演算ログは存在しません。</span>`);
+    } else {
+      historyLog.forEach((item, idx) => {
+        appendLine(`<span class="green">[LOG-${String(idx + 1).padStart(2, "0")}]</span> ${item}`);
+      });
+    }
+    appendLine(`<span>------------------------------------</span>\n`);
+    return;
+  }
+  if (["func", "関数", "一次関数"].includes(cmd)) {
+    startLinearMode();
+    return;
+  }
+  if (["sim", "連立", "連立方程式"].includes(cmd)) {
+    startSimMode();
+    return;
+  }
+
+  const parsed = translateHiragana(trimmed);
+  try {
+    const fn = new Function("ans", `return (${parsed});`);
+    const result = fn(ans);
+    if (!isFinite(result)) {
+      printAlert(`[ALERT] ゼロ除算エラー：世界線が崩壊するため 0 で割ることは禁止されています。`);
+      return;
+    }
+    ans = result;
+    historyLog.push(`${trimmed} = ${result}`);
+    printResult(`答え: ${result}`);
+  } catch (e) {
+    printAlert(`[ALERT] 構文エラー：演算式を認識できません（例: 10 たす 5 / 関数 / 連立）`);
+  }
+}
+
+input.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    submitInput();
+  } else if (e.key.length === 1) {
+    sfxKey();
+  }
+});
+
+drawFlagBackground();
+</script>
+</body>
+</html>
